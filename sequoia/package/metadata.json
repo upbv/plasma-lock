@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/Shell",
+    "X-Plasma-APIVersion": "2",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Piter"
+            }
+        ],
+        "Category": "",
+        "Description": "Apple Sequoia style lock screen ported from the SDDM theme Apple-Sequoia-v1.Plasma6",
+        "Id": "sequoia-lock-preview",
+        "License": "GPL-3.0-or-later",
+        "Name": "Sequoia Lock (preview)",
+        "Version": "0.1"
+    }
+}
