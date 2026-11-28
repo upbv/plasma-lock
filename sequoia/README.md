@@ -87,9 +87,11 @@ After a Plasma upgrade, re-run `./install.sh` to refresh the base package
 
 ## Differences from the SDDM theme
 
-- A lock screen can only unlock the **current user**. There is no multi-user
-  login list and no session chooser; the circled user-head button starts a
-  new session (switch user).
+- The user button (and the avatar) opens a user list read from
+  AccountsService. Selecting a user who already has an active session
+  switches to that session directly; selecting a user who is not logged in
+  starts the SDDM greeter, because a Plasma lock screen can only
+  authenticate the current user.
 - No on-screen virtual keyboard button.
 - The background image is bundled, so Plasma's lock screen wallpaper setting
   is not used.

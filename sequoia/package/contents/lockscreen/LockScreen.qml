@@ -15,6 +15,7 @@ import Qt5Compat.GraphicalEffects
 
 import org.kde.plasma.private.sessions
 import org.kde.plasma.private.keyboardindicator as KeyboardIndicator
+import org.kde.plasma.workspace.dbus as DBus
 
 import "components"
 
@@ -43,6 +44,87 @@ Item {
 
     SessionManagement {
         id: sessionManagement
+    }
+
+    // Other active sessions. switchUser() changes VT directly (no SDDM);
+    // users without a session still need the SDDM greeter.
+    SessionsModel {
+        id: sessionsModel
+        includeUnusedSessions: false
+        includeOwnSession: false
+        showNewSessionEntry: false
+    }
+
+    // All human accounts from AccountsService, shown in the user switcher.
+    ListModel {
+        id: switchUserModel
+    }
+
+    function fileUrl(path) {
+        if (!path)
+            return ""
+        return "file://" + String(path).split("/").map(encodeURIComponent).join("/")
+    }
+
+    function refreshUsers() {
+        switchUserModel.clear()
+        sessionsModel.reload()
+
+        DBus.SystemBus.asyncCall(new DBus.dbusMessage({
+            service: "org.freedesktop.Accounts",
+            path: "/org/freedesktop/Accounts",
+            interface: "org.freedesktop.Accounts",
+            member: "ListCachedUsers"
+        }), function (reply) {
+            const paths = reply.value || []
+            for (let i = 0; i < paths.length; ++i) {
+                DBus.SystemBus.asyncCall(new DBus.dbusMessage({
+                    service: "org.freedesktop.Accounts",
+                    path: String(paths[i]),
+                    interface: "org.freedesktop.DBus.Properties",
+                    member: "GetAll",
+                    arguments: ["org.freedesktop.Accounts.User"]
+                }), function (propReply) {
+                    const p = propReply.value
+                    if (!p || p.SystemAccount)
+                        return
+                    const userName = String(p.UserName || "")
+                    if (!userName)
+                        return
+                    const realName = String(p.RealName || "")
+
+                    let sessionVt = -1
+                    for (let j = 0; j < sessionsModel.count; ++j) {
+                        const idx = sessionsModel.index(j, 0)
+                        if (String(sessionsModel.data(idx, SessionsModel.NameRole)) === userName) {
+                            sessionVt = sessionsModel.data(idx, SessionsModel.VtNumberRole)
+                            break
+                        }
+                    }
+
+                    const entry = {
+                        userName: userName,
+                        displayName: realName || userName,
+                        iconPath: String(p.IconFile || ""),
+                        sessionVt: sessionVt,
+                        isCurrent: userName === kscreenlocker_userName
+                    }
+                    if (entry.isCurrent)
+                        switchUserModel.insert(0, entry)
+                    else
+                        switchUserModel.append(entry)
+                }, function (propReply) {
+                    console.warn("AccountsService user query failed:", propReply.error.message)
+                })
+            }
+        }, function (reply) {
+            console.warn("AccountsService user list failed:", reply.error.message)
+        })
+    }
+
+    function openUserSwitcher() {
+        refreshUsers()
+        switchUserPopup.open()
     }
 
     // Evaluated at load so a wrong enum path shows up immediately.
@@ -211,15 +293,16 @@ Item {
         spacing: 14
         z: 2
 
-        // SDDM exposed a session picker here. A lock screen can only unlock
-        // the current user, so this offers "switch user" instead.
+        // All accounts from AccountsService. Existing sessions switch
+        // directly; users without a session still need the SDDM greeter.
         IconButton {
+            id: userButton
             source: Qt.resolvedUrl("assets/images/user.svg")
             hoverSource: Qt.resolvedUrl("assets/images/user-hover.svg")
             pressedSource: Qt.resolvedUrl("assets/images/user-pressed.svg")
-            text: qsTr("Switch user")
+            text: switchUserPopup.opened ? "" : qsTr("Switch user")
             enabled: sessionManagement.canSwitchUser
-            onClicked: sessionManagement.switchUser()
+            onClicked: openUserSwitcher()
         }
 
         IconButton {
@@ -238,6 +321,155 @@ Item {
             text: textConstants.shutdown
             enabled: sessionManagement.canShutdown
             onClicked: sessionManagement.requestShutdown(root.skipConfirmation)
+        }
+    }
+
+    Popup {
+        id: switchUserPopup
+        parent: userButton
+        x: -width + userButton.width
+        y: userButton.height + 8
+        width: 260
+        height: Math.min(Math.max(switchUserModel.count, 1) * 52 + 16, 396)
+        padding: 8
+        modal: false
+        focus: true
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+        background: Rectangle {
+            color: Qt.rgba(0.15, 0.16, 0.19, 0.95)
+            radius: 12
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.15)
+        }
+
+        contentItem: Item {
+            id: userPopupContent
+
+            ListView {
+                id: userList
+                anchors.fill: parent
+                clip: true
+                spacing: 2
+                boundsBehavior: Flickable.StopAtBounds
+                model: switchUserModel
+
+                delegate: Item {
+                    id: userDelegate
+
+                    required property int index
+                    required property string userName
+                    required property string displayName
+                    required property string iconPath
+                    required property int sessionVt
+                    required property bool isCurrent
+
+                    width: ListView.view.width
+                    height: 50
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 8
+                        color: userMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                    }
+
+                    Rectangle {
+                        id: userMask
+                        anchors.left: parent.left
+                        anchors.leftMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 38
+                        height: 38
+                        radius: 19
+                        color: "white"
+                        visible: false
+                    }
+
+                    Image {
+                        id: userIcon
+                        anchors.fill: userMask
+                        source: fileUrl(iconPath)
+                        sourceSize: Qt.size(38, 38)
+                        fillMode: Image.PreserveAspectCrop
+                        smooth: true
+                        visible: status === Image.Ready
+                        layer.enabled: visible
+                        layer.effect: OpacityMask {
+                            maskSource: userMask
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.fill: userMask
+                        radius: 19
+                        color: "#4f9e63"
+                        visible: userIcon.status !== Image.Ready
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: displayName ? displayName.charAt(0).toUpperCase() : "?"
+                            color: "white"
+                            font.pixelSize: 16
+                            font.bold: true
+                        }
+                    }
+
+                    Column {
+                        anchors.left: userMask.right
+                        anchors.leftMargin: 10
+                        anchors.right: parent.right
+                        anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+
+                        Text {
+                            width: parent.width
+                            text: displayName
+                            color: "white"
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            width: parent.width
+                            text: isCurrent ? qsTr("Current user")
+                                : sessionVt >= 0 ? qsTr("Switch to session")
+                                : qsTr("Log in via SDDM")
+                            color: Qt.rgba(1, 1, 1, 0.6)
+                            font.pixelSize: 11
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    MouseArea {
+                        id: userMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            switchUserPopup.close()
+                            if (isCurrent) {
+                                passwordField.forceActiveFocus()
+                                return
+                            }
+                            if (sessionVt >= 0) {
+                                sessionsModel.switchUser(sessionVt, true)
+                            } else {
+                                sessionManagement.switchUser()
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                visible: switchUserModel.count === 0
+                text: qsTr("Loading users…")
+                color: Qt.rgba(1, 1, 1, 0.6)
+                font.pixelSize: 12
+            }
         }
     }
 
@@ -314,7 +546,7 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: passwordField.forceActiveFocus()
+                onClicked: openUserSwitcher()
             }
         }
 
