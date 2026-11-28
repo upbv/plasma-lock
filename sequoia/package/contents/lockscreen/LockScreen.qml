@@ -273,10 +273,25 @@ Item {
             visible: false
         }
 
-        // No solid disc or mask-based drop shadow behind the avatar:
-        // transparent PNG/GIF backgrounds should show the wallpaper through
-        // the circular mask. (Qt5Compat DropShadow draws the white mask
-        // itself, which produced a white disc here.)
+        DropShadow {
+            anchors.fill: avatar
+            source: avatarMask
+            radius: 15
+            samples: 15
+            color: "#50000000"
+            visible: avatar.visible
+            z: -1
+        }
+
+        // The user's avatar is often a transparent GIF. Keep a white disc
+        // behind it so transparent pixels read as white, like the original.
+        Rectangle {
+            id: avatarBackground
+            anchors.fill: avatar
+            radius: width / 2
+            color: "white"
+        }
+
         AnimatedImage {
             id: avatar
             width: 80

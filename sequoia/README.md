@@ -57,18 +57,16 @@ To try it without touching the real lock screen:
 
 ## Avatar background
 
-The default branch draws the avatar with a transparent background: the
-original white disc and mask drop shadow are removed, so transparent PNG/GIF
-avatars show the lock screen wallpaper. The `plasma-lock-transparent.tar.gz`
-asset in the
-[Apple-Sequoia-transparent release](https://github.com/upbv/plasma-lock/releases/tag/Apple-Sequoia-transparent)
-matches this default.
+The default branch and the `plasma-lock.tar.gz` asset in the
+[Apple-Sequoia release](https://github.com/upbv/plasma-lock/releases/tag/Apple-Sequoia)
+keep the original white disc behind the user avatar.
 
-If you prefer the classic look with the white disc, download
-`plasma-lock.tar.gz` from the
+A transparent-avatar variant is included as the extra
+`plasma-lock-transparent.tar.gz` asset in the same
 [Apple-Sequoia release](https://github.com/upbv/plasma-lock/releases/tag/Apple-Sequoia).
-Both tarballs have the same layout and are installed with the same
-`sequoia/install.sh`.
+Download that asset instead to let transparent PNG/GIF backgrounds show the
+lock screen wallpaper. Both tarballs have the same layout and are installed
+with the same `sequoia/install.sh`.
 
 ## Uninstall
 

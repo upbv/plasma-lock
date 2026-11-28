@@ -7,22 +7,22 @@ An Apple Sequoia style lock screen for KDE Plasma 6, ported from the
 
 ## Variants
 
-The default branch and a normal `git clone` draw the avatar with a
-transparent background: transparent PNG/GIF areas show the lock screen
-wallpaper. A classic white-disc variant is published as a separate release
-asset for those who prefer the original look.
+The default branch and a normal `git clone` keep the original white disc
+behind the user avatar. The same Apple-Sequoia release also includes an
+extra transparent-avatar asset; download that one if you want transparent
+PNG/GIF backgrounds.
 
 | Variant | Release | Asset |
 | --- | --- | --- |
-| Transparent PNG/GIF avatar background (default) | [Apple-Sequoia-transparent](https://github.com/upbv/plasma-lock/releases/tag/Apple-Sequoia-transparent) | `plasma-lock-transparent.tar.gz` |
-| Classic avatar with the white disc | [Apple-Sequoia](https://github.com/upbv/plasma-lock/releases/tag/Apple-Sequoia) | `plasma-lock.tar.gz` |
+| Default: original avatar with the white disc | [Apple-Sequoia](https://github.com/upbv/plasma-lock/releases/tag/Apple-Sequoia) | `plasma-lock.tar.gz` |
+| Transparent PNG/GIF avatar background | [Apple-Sequoia](https://github.com/upbv/plasma-lock/releases/tag/Apple-Sequoia) (extra asset) | `plasma-lock-transparent.tar.gz` |
 
 Both assets have the same layout and are installed the same way.
 
 ## Install
 
 ```bash
-tar -xzf plasma-lock-transparent.tar.gz   # or plasma-lock.tar.gz for the classic white disc
+tar -xzf plasma-lock.tar.gz   # or plasma-lock-transparent.tar.gz for a transparent avatar background
 cd plasma-lock/sequoia
 ./install.sh
 ```
