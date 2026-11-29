@@ -585,6 +585,9 @@ Item {
             font.weight: Font.DemiBold
             placeholderText: ""
             horizontalAlignment: TextInput.AlignHCenter
+            // Keep the centered text in the middle of the field while still
+            // reserving room for the CapsLock icon on the right.
+            leftPadding: 34
             rightPadding: 34
             selectByMouse: true
 
